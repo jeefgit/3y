@@ -1,0 +1,1364 @@
+/* Tesla 横屏驾驶舱 · 微信小程序
+ * 克制型深色仪表：顶栏信息（温度/车锁/连接） + 车辆 / 车速 / 电量续航三栏
+ * 字号基准偏小，靠留白与细线分层，避免大色块卡片
+ */
+
+.page {
+  position: relative;
+  width: 100vw;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  box-sizing: border-box;
+  padding: 1vh 2.4vw 1.4vh;
+  padding-left: calc(2.4vw + constant(safe-area-inset-left));
+  padding-right: calc(2.4vw + constant(safe-area-inset-right));
+  padding-left: calc(2.4vw + env(safe-area-inset-left));
+  padding-right: calc(2.4vw + env(safe-area-inset-right));
+  color: #F3F6FB;
+  background:
+    radial-gradient(ellipse at 50% 52%, rgba(31, 68, 96, 0.20), transparent 46%),
+    radial-gradient(ellipse at 50% 112%, rgba(18, 31, 50, 0.38), transparent 56%),
+    #05070B;
+}
+
+/* ── 顶栏 ───────────────────────────────────────────────────────── */
+.topbar {
+  position: relative;
+  flex: 0 0 auto;
+  height: 11vh;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.topbar::after {
+  content: '';
+  position: absolute;
+  left: 12%;
+  right: 12%;
+  bottom: 0;
+  height: 1rpx;
+  background: linear-gradient(90deg, transparent, rgba(195, 211, 235, 0.10), transparent);
+}
+
+.topbar-left {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.temps {
+  display: flex;
+  align-items: center;
+  flex: 0 0 auto;
+}
+
+.temp-item {
+  display: flex;
+  align-items: baseline;
+}
+
+.temp-label {
+  margin-right: 8rpx;
+  color: #7C8593;
+  font-size: 14rpx;
+  letter-spacing: 2rpx;
+}
+
+.temp-value {
+  color: #E8EDF4;
+  font-size: 20rpx;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+
+.temp-c {
+  margin-left: 1rpx;
+  color: #7C8593;
+  font-size: 12rpx;
+}
+
+.temp-sep {
+  width: 1rpx;
+  height: 16rpx;
+  margin: 0 8rpx;
+  background: rgba(195, 211, 235, 0.16);
+}
+
+/* 顶栏车锁状态（只读） */
+.lock-status {
+  display: flex;
+  align-items: center;
+  flex: 0 0 auto;
+}
+
+.lock-state {
+  color: #7C8593;
+  font-size: 12rpx;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.lock-state.locked { color: #6EDB9A; }
+.lock-state.unlocked { color: #FFA033; }
+
+
+
+.mode-status {
+  display: flex;
+  align-items: center;
+  flex: 0 0 auto;
+  white-space: nowrap;
+  color: #6E7683;
+  font-size: 14rpx;
+  letter-spacing: 1rpx;
+}
+
+.mode-dot {
+  width: 8rpx;
+  height: 8rpx;
+  margin-right: 8rpx;
+  border-radius: 50%;
+  background: #4E5662;
+}
+
+.mode-status.live {
+  color: #9FE9C0;
+}
+
+.mode-status.live .mode-dot {
+  background: #6EDB9A;
+  box-shadow: 0 0 10rpx rgba(110, 219, 154, 0.7);
+}
+
+.topbar-right {
+  display: flex;
+  align-items: center;
+  flex: 0 0 auto;
+}
+
+.conn-btn {
+  display: flex;
+  align-items: center;
+  flex: 0 0 auto;
+  white-space: nowrap;
+  margin-right: 8rpx;
+  padding: 8rpx 14rpx;
+  border: 1rpx solid rgba(195, 211, 235, 0.16);
+  border-radius: 8rpx;
+  color: #9AA3B0;
+  font-size: 12rpx;
+  letter-spacing: 1rpx;
+  line-height: 1;
+  transition: transform 0.12s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.conn-btn:active {
+  transform: scale(0.94);
+}
+
+.conn-btn.busy {
+  color: #9FE9C0;
+  border-color: rgba(67, 217, 245, 0.40);
+  box-shadow: 0 0 12rpx rgba(67, 217, 245, 0.18);
+}
+
+.conn-spinner {
+  width: 14rpx;
+  height: 14rpx;
+  margin-right: 8rpx;
+  border: 2rpx solid rgba(195, 211, 235, 0.22);
+  border-top-color: #43D9F5;
+  border-radius: 50%;
+  animation: conn-spin 0.7s linear infinite;
+}
+
+@keyframes conn-spin {
+  from { transform: rotate(0deg); }
+  to   { transform: rotate(360deg); }
+}
+
+.clock {
+  color: #F2F4F8;
+  font-size: 26rpx;
+  font-weight: 400;
+  line-height: 1;
+  letter-spacing: 2rpx;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── 三栏 ───────────────────────────────────────────────────────── */
+.cockpit {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+}
+
+.cockpit::before {
+  content: '';
+  position: absolute;
+  z-index: 0;
+  left: 22%;
+  right: 23%;
+  top: 50%;
+  height: 1rpx;
+  background: linear-gradient(90deg, transparent, rgba(151, 221, 246, 0.16), transparent);
+  box-shadow: 0 0 24rpx 6rpx rgba(92, 178, 212, 0.08);
+}
+
+/* 左：车辆俯视图 */
+.left-panel {
+  position: relative;
+  z-index: 1;
+  width: 26%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.left-panel::after {
+  content: '';
+  position: absolute;
+  top: 16%;
+  right: 0;
+  bottom: 16%;
+  width: 1rpx;
+  background: linear-gradient(180deg, transparent, rgba(195, 211, 235, 0.12), transparent);
+}
+
+.car-stage {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.car-halo {
+  position: absolute;
+  left: 50%;
+  top: 44%;
+  width: 144%;
+  height: 62%;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center, rgba(90, 178, 212, 0.14), transparent 68%);
+}
+
+.car-image {
+  position: relative;
+  z-index: 1;
+  width: 96%;
+  height: 76%;
+}
+
+.car-floor {
+  position: absolute;
+  z-index: 0;
+  left: 50%;
+  bottom: 11%;
+  width: 54%;
+  height: 6rpx;
+  transform: translateX(-50%);
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center, rgba(169, 234, 255, 0.20), transparent 72%);
+}
+
+.tire-val {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  line-height: 1.15;
+}
+
+.tire-val.fl,
+.tire-val.rl {
+  left: 1.5%;
+  align-items: flex-end;
+}
+
+.tire-val.fr,
+.tire-val.rr {
+  right: 1.5%;
+  align-items: flex-start;
+}
+
+.tire-val.fl { top: 26%; }
+.tire-val.fr { top: 26%; }
+.tire-val.rl { top: 62%; }
+.tire-val.rr { top: 62%; }
+
+.tire-name {
+  color: #59616D;
+  font-size: 9rpx;
+  letter-spacing: 1rpx;
+}
+
+.tire-num {
+  color: #9AA3B0;
+  font-size: 12rpx;
+  font-variant-numeric: tabular-nums;
+}
+
+.tire-val.low .tire-num {
+  color: #FF777B;
+}
+
+/* ── D 档行驶氛围：车身两侧向下流动的速度线（左右不对称） ───────── */
+.drive-lines {
+  position: absolute;
+  z-index: 1;
+  top: 14%;
+  width: 5%;
+  height: 68%;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.drive-lines.left { left: 11.5%; }
+.drive-lines.right { right: 11.5%; }
+
+.drive-lines .line {
+  position: absolute;
+  top: -40%;
+  width: 3rpx;
+  height: 38%;
+  border-radius: 999rpx;
+  background: linear-gradient(
+    180deg,
+    rgba(151, 221, 246, 0) 0%,
+    rgba(151, 221, 246, 0.90) 45%,
+    rgba(151, 221, 246, 0) 100%
+  );
+  animation: drive-line 1.15s linear infinite;
+}
+
+/* 左侧：位置与节奏错落 */
+.drive-lines.left .l1 {
+  left: 0;
+}
+.drive-lines.left .l2 {
+  left: 45%;
+  animation-duration: 0.95s;
+  animation-delay: 0.30s;
+}
+.drive-lines.left .l3 {
+  left: 90%;
+  animation-delay: 0.62s;
+}
+
+/* 右侧：出线顺序与左侧错开 */
+.drive-lines.right .l1 {
+  left: 5%;
+  animation-delay: 0.16s;
+}
+.drive-lines.right .l2 {
+  left: 55%;
+  animation-duration: 1.32s;
+  animation-delay: 0.48s;
+}
+.drive-lines.right .l3 {
+  left: 92%;
+  animation-duration: 0.86s;
+  animation-delay: 0.74s;
+}
+
+@keyframes drive-line {
+  0%   { top: -40%; opacity: 0; }
+  15%  { opacity: 1; }
+  78%  { opacity: 1; }
+  100% { top: 105%; opacity: 0; }
+}
+
+/* ── 车门/前后备箱开启告警：车辆俯视图对应位置高亮 ─────────────── */
+.door-mark {
+  position: absolute;
+  z-index: 2;
+  border-radius: 999rpx;
+  pointer-events: none;
+  animation: door-breathe 1.6s ease-in-out infinite;
+}
+
+/* 侧门：沿车身两侧的竖向灯条（两端渐隐，融进车身轮廓） */
+.door-mark.side {
+  width: 4rpx;
+  height: 15%;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 69, 58, 0) 0%,
+    rgba(255, 107, 96, 0.85) 20%,
+    #FF5B50 50%,
+    rgba(255, 107, 96, 0.85) 80%,
+    rgba(255, 69, 58, 0) 100%
+  );
+  box-shadow:
+    0 0 6rpx rgba(255, 69, 58, 0.85),
+    0 0 16rpx rgba(255, 69, 58, 0.50),
+    0 0 30rpx rgba(255, 69, 58, 0.22);
+}
+
+.door-mark.side.fl { left: 18.5%; top: 29.5%; }
+.door-mark.side.rl { left: 18.5%; top: 50.5%; }
+.door-mark.side.fr { right: 18.5%; top: 29.5%; }
+.door-mark.side.rr { right: 18.5%; top: 50.5%; }
+
+/* 前备箱 / 后备箱：横向灯条 */
+.door-mark.cap {
+  left: 52.5%;
+  width: 26%;
+  height: 4rpx;
+  transform: translateX(-50%);
+  background: linear-gradient(
+    90deg,
+    rgba(255, 69, 58, 0) 0%,
+    rgba(255, 107, 96, 0.85) 20%,
+    #FF5B50 50%,
+    rgba(255, 107, 96, 0.85) 80%,
+    rgba(255, 69, 58, 0) 100%
+  );
+  box-shadow:
+    0 0 6rpx rgba(255, 69, 58, 0.85),
+    0 0 16rpx rgba(255, 69, 58, 0.50),
+    0 0 30rpx rgba(255, 69, 58, 0.22);
+}
+
+.door-mark.cap.frunk { top: 20%; }
+.door-mark.cap.trunk { bottom: 19%; }
+
+/* 呼吸式明暗，比硬闪更柔和 */
+@keyframes door-breathe {
+  0%, 100% { opacity: 1; }
+  50%      { opacity: 0.45; }
+}
+
+/* 中：车速环 */
+.center-panel {
+  position: relative;
+  z-index: 1;
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.center-panel::before {
+  content: '';
+  position: absolute;
+  width: 76%;
+  height: 82%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center, rgba(55, 128, 168, 0.11), transparent 70%);
+}
+
+.speed-ring {
+  position: relative;
+  z-index: 1;
+  width: 68vh;
+  height: 68vh;
+  max-width: 43vw;
+  max-height: 43vw;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 50% 50%, #020306 0%, #020306 53%, rgba(2, 3, 6, 0) 54%),
+    radial-gradient(circle at 50% 50%, rgba(160, 191, 203, 0.62) 0%, #35434A 12%, #172027 22%, #0A0D11 34%, rgba(10, 13, 17, 0) 39%);
+  box-shadow:
+    0 0 30rpx rgba(160, 221, 241, 0.10),
+    inset 0 0 22rpx rgba(185, 225, 238, 0.08);
+}
+
+.speed-ring::before {
+  content: '';
+  position: absolute;
+  top: 3.5%;
+  right: 3.5%;
+  bottom: 3.5%;
+  left: 3.5%;
+  border: 1rpx solid rgba(214, 235, 247, 0.18);
+  border-radius: 50%;
+}
+
+/* ── 速度/功率双环（用户角度：12点钟=0°,顺时针 → CSS:水平右=0°,顺时针）
+   速度  CSS 225°→0° (跨360°)  跨度 135°  0-140 km/h  绿→黄→红
+   功率零点 6:00（CSS 90°）
+   功率正 CSS 90°→45°（零点向 4:30 展开）  跨度 45°  0-100 kW  橙 #FF6B35
+   功率负 CSS 90°→135°（零点向 7:30 展开） 跨度 45°  0-80 kW   青 #3EC7C5 */
+
+/* 速度底轨：225°→0°（CSS 225→360→0）= 左上 → 正上 → 水平右 */
+.speed-arc-bg {
+  position: absolute;
+  top: 2%;
+  left: 2%;
+  width: 96%;
+  height: 96%;
+  border-radius: 50%;
+  pointer-events: none;
+  background:
+    conic-gradient(
+      from 225deg at 50% 50%,
+      transparent 0deg,
+      rgba(73, 188, 125, 0.15) 0deg,
+      rgba(73, 188, 125, 0.15) 57.86deg,
+      rgba(229, 179, 61, 0.15) 57.86deg,
+      rgba(229, 179, 61, 0.15) 86.79deg,
+      rgba(255, 69, 58, 0.15) 86.79deg,
+      rgba(255, 69, 58, 0.15) 135deg,
+      transparent 135deg,
+      transparent 360deg
+    );
+}
+
+/* 功率底轨：正 45°→90° + 负 90°→135°，灰色浅底 */
+.power-arc-bg {
+  position: absolute;
+  top: 2%;
+  left: 2%;
+  width: 96%;
+  height: 96%;
+  border-radius: 50%;
+  pointer-events: none;
+  background:
+    /* 功率正底轨 CSS 45°→90° */
+    conic-gradient(
+      from 45deg at 50% 50%,
+      transparent 0deg,
+      rgba(255, 107, 53, 0.12) 0deg,
+      rgba(255, 107, 53, 0.12) 45deg,
+      transparent 45deg,
+      transparent 360deg
+    ),
+    /* 功率负底轨 CSS 90°→135° */
+    conic-gradient(
+      from 90deg at 50% 50%,
+      transparent 0deg,
+      rgba(62, 199, 197, 0.12) 0deg,
+      rgba(62, 199, 197, 0.12) 45deg,
+      transparent 45deg,
+      transparent 360deg
+    );
+}
+
+/* 速度进度弧（动态） */
+.speed-arc-bar {
+  position: absolute;
+  top: 2%;
+  left: 2%;
+  width: 96%;
+  height: 96%;
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+/* 功率进度弧（动态） */
+.power-arc-bar {
+  position: absolute;
+  top: 2%;
+  left: 2%;
+  width: 96%;
+  height: 96%;
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+/* 中心遮罩 — 与续航圆环同宽：弧外沿 96%，遮罩 = 96% - 14rpx → 环宽 7rpx */
+.speed-inner {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: calc(96% - 14rpx);
+  height: calc(96% - 14rpx);
+  border-radius: 50%;
+  background:
+    radial-gradient(
+      circle at 50% 50%,
+      #020306 0%,
+      #020306 95%,
+      rgba(2, 3, 6, 0) 95.1%
+    ),
+    radial-gradient(ellipse at 70% 35%, rgba(48, 80, 100, 0.16), transparent 42%);
+}
+
+.speed-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 140rpx;
+  height: 48rpx;
+  overflow: hidden;
+}
+
+.speed {
+  position: absolute;
+  color: #FFFFFF;
+  font-size: 48rpx;
+  font-weight: 300;
+  line-height: 1;
+  letter-spacing: -2rpx;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* ── 静止态（idle） ── */
+.speed-at-rest {
+  transform: translateY(0);
+  opacity: 1;
+  animation: none;
+}
+
+/* ── 进入动画（coming 层） ── */
+/* 加速：新值从下方滑入 */
+.speed-enter-up {
+  animation: speedSlideUp 180ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+/* 减速：新值从上方滑入 */
+.speed-enter-down {
+  animation: speedSlideDown 180ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+/* ── 离开动画（main 层） ── */
+.speed-leave-up {
+  animation: speedLeaveUp 180ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+.speed-leave-down {
+  animation: speedLeaveDown 180ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+/* ── keyframes ── */
+@keyframes speedSlideUp {
+  from { transform: translateY(110%); opacity: 0; }
+  to   { transform: translateY(0);    opacity: 1; }
+}
+@keyframes speedSlideDown {
+  from { transform: translateY(-110%); opacity: 0; }
+  to   { transform: translateY(0);     opacity: 1; }
+}
+@keyframes speedLeaveUp {
+  from { transform: translateY(0);     opacity: 1; }
+  to   { transform: translateY(-110%); opacity: 0; }
+}
+@keyframes speedLeaveDown {
+  from { transform: translateY(0);    opacity: 1; }
+  to   { transform: translateY(110%);  opacity: 0; }
+}
+
+.unit {
+  margin-top: 3rpx;
+  color: #7C8593;
+  font-size: 12rpx;
+  font-weight: 300;
+  letter-spacing: 2rpx;
+}
+
+.gear {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36rpx;
+  height: 36rpx;
+  margin-top: 7rpx;
+  border: 1rpx solid rgba(116, 214, 239, 0.58);
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 25%, #1A414C, #071014 70%);
+  box-shadow:
+    0 0 12rpx rgba(90, 211, 234, 0.18),
+    inset 0 0 8rpx rgba(119, 227, 244, 0.12);
+  color: #EAF4F8;
+  font-size: 17rpx;
+  font-weight: 500;
+}
+
+/* 右：电量续航 */
+.right-panel {
+  position: relative;
+  z-index: 1;
+  width: 23%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.right-panel::before {
+  content: '';
+  position: absolute;
+  top: 16%;
+  left: 0;
+  bottom: 16%;
+  width: 1rpx;
+  background: linear-gradient(180deg, transparent, rgba(195, 211, 235, 0.12), transparent);
+}
+
+.panel-cap {
+  color: #59616D;
+  font-size: 11rpx;
+  letter-spacing: 3rpx;
+}
+
+/* 顶栏车锁图标：比原右侧面板版本更紧凑 */
+.lock-icon {
+  position: relative;
+  flex: 0 0 auto;
+  width: 26rpx;
+  height: 26rpx;
+  margin-right: 6rpx;
+  color: #59616D;
+}
+
+.lock-shackle {
+  position: absolute;
+  left: 6rpx;
+  top: 1rpx;
+  width: 14rpx;
+  height: 12rpx;
+  box-sizing: border-box;
+  border: 2rpx solid currentColor;
+  border-bottom: none;
+  border-radius: 7rpx 7rpx 0 0;
+  opacity: 0.92;
+}
+
+.lock-body {
+  position: absolute;
+  left: 3rpx;
+  bottom: 2rpx;
+  width: 20rpx;
+  height: 14rpx;
+  border-radius: 3rpx;
+  background: currentColor;
+}
+
+.lock-icon.unlocked .lock-shackle {
+  transform: translateX(2rpx) rotate(16deg);
+  transform-origin: 70% 100%;
+}
+
+.lock-icon.locked { color: #6EDB9A; }
+.lock-icon.unlocked { color: #FFA033; }
+.lock-icon.unknown { color: #4E5662; }
+
+/* ── 当前位置（续航上方） ─────────────────────────────────────── */
+.loc-block {
+  width: 100%;
+  margin-bottom: 16rpx;
+  padding-bottom: 14rpx;
+  border-bottom: 1rpx solid rgba(195, 211, 235, 0.08);
+}
+
+.loc-head {
+  display: flex;
+  align-items: center;
+  margin-bottom: 6rpx;
+}
+
+.loc-dot {
+  width: 6rpx;
+  height: 6rpx;
+  margin-right: 6rpx;
+  border-radius: 50%;
+  background: #4E5662;
+}
+
+.loc-block.live .loc-dot {
+  background: #49BC7D;
+  box-shadow: 0 0 8rpx rgba(73, 188, 125, 0.65);
+}
+
+.loc-block.warn .loc-dot {
+  background: #FFA033;
+  box-shadow: 0 0 8rpx rgba(255, 160, 51, 0.55);
+}
+
+.loc-text {
+  display: -webkit-box;
+  overflow: hidden;
+  color: #D7DFEA;
+  font-size: 12rpx;
+  line-height: 1.45;
+  word-break: break-all;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+.loc-sub {
+  display: block;
+  margin-top: 4rpx;
+  overflow: hidden;
+  color: #59616D;
+  font-size: 10rpx;
+  letter-spacing: 0.5rpx;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-variant-numeric: tabular-nums;
+}
+
+.range-block {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+/* ── 环形电量仪表（纯 CSS conic-gradient） ────────────────────── */
+.gauge-wrap {
+  position: relative;
+  width: 126rpx;
+  height: 126rpx;
+  flex-shrink: 0;
+  margin-top: 2rpx;
+}
+
+/* 所有圆环的基础：绝对定位、铺满、圆形 */
+.gauge-ring {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+}
+
+/* 外圈底色：与速度环一致的金属暗色环（未充部分） */
+.gauge-ring-scale {
+  background:
+    radial-gradient(
+      circle at 50% 50%,
+      #0A0D11 0%,
+      #172027 86%,
+      #35434A 94%,
+      rgba(160, 191, 203, 0.62) 100%
+    );
+}
+
+/* 当前电量进度弧：conic-gradient 由 JS 动态注入 */
+.gauge-ring-progress {
+  transition: background 0.5s ease;
+}
+
+/* 充电时内圈呼吸虚线（border 实现） */
+.gauge-ring-charge {
+  top: 8rpx;
+  left: 8rpx;
+  width: calc(100% - 16rpx);
+  height: calc(100% - 16rpx);
+  background: transparent;
+  border: 1rpx dashed #6EDB9A;
+  box-sizing: border-box;
+  animation: charge-dash-rotate 4s linear infinite;
+}
+
+@keyframes charge-dash-rotate {
+  to { transform: rotate(360deg); }
+}
+
+/* 内圆遮罩：盖在两层 conic-gradient 上，只露出外圈 */
+.gauge-inner {
+  position: absolute;
+  top: 7rpx;
+  left: 7rpx;
+  width: calc(100% - 14rpx);
+  height: calc(100% - 14rpx);
+  border-radius: 50%;
+  background: #05070B;
+  box-shadow:
+    inset 0 1rpx 4rpx rgba(0, 0, 0, 0.6),
+    0 0 12rpx rgba(0, 0, 0, 0.4);
+}
+
+/* 中心内容：百分比 + 续航 */
+.gauge-center {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.gauge-num {
+  display: flex;
+  align-items: baseline;
+}
+
+.gauge-soc {
+  color: #F2F6FB;
+  font-size: 26rpx;
+  font-weight: 500;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.gauge-soc-sign {
+  margin-left: 1rpx;
+  color: #8FA3B8;
+  font-size: 11rpx;
+  font-weight: 300;
+}
+
+/* 圆内续航里程 */
+.gauge-sub {
+  display: flex;
+  align-items: baseline;
+  margin-top: 3rpx;
+}
+
+.gauge-sub-val {
+  color: #C9D6E4;
+  font-size: 12rpx;
+  font-weight: 500;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.gauge-sub-unit {
+  margin-left: 1rpx;
+  color: #6F7C8B;
+  font-size: 9rpx;
+  font-weight: 400;
+}
+
+/* 充电状态徽标 */
+.gauge-charge-badge {
+  position: absolute;
+  bottom: -6rpx;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 1rpx 6rpx;
+  color: #6EDB9A;
+  font-size: 9rpx;
+  letter-spacing: 1rpx;
+  background: rgba(110, 219, 154, 0.12);
+  border-radius: 4rpx;
+  animation: charge-breathe 2s ease-in-out infinite;
+}
+
+@keyframes charge-breathe {
+  0%, 100% { opacity: 0.5; }
+  50%      { opacity: 1; }
+}
+
+/* ── 低电量(<10%)：红色呼吸 ────────────────────────────────────── */
+.lv-low .gauge-soc {
+  color: #FF5A4E;
+  animation: low-pulse 2s ease-in-out infinite;
+}
+
+@keyframes low-pulse {
+  0%, 100% { opacity: 1; }
+  50%      { opacity: 0.7; }
+}
+
+/* 偏低电量(10%~19%)：黄色 */
+.lv-mid .gauge-soc {
+  color: #FFD46E;
+}
+
+/* 未知态：暗灰金属环 */
+.lv-none .gauge-ring-scale {
+  background:
+    radial-gradient(
+      circle at 50% 50%,
+      #0A0D11 0%,
+      #161B21 86%,
+      #262E36 94%,
+      rgba(120, 140, 152, 0.35) 100%
+    );
+}
+.lv-none .gauge-soc {
+  color: #4A5360;
+}
+
+/* 电量等级联动圆内续航数字 */
+.lv-mid .gauge-sub-val {
+  color: #FFD46E;
+}
+
+.lv-low .gauge-sub-val {
+  color: #FF5A4E;
+}
+
+.lv-none .gauge-sub-val {
+  color: #4A5360;
+}
+
+/* ── 调试日志 ───────────────────────────────────────────────────── */
+.logs {
+  position: fixed;
+  z-index: 30;
+  left: 3vw;
+  bottom: 2vh;
+  width: 44vw;
+  max-height: 44vh;
+  box-sizing: border-box;
+  padding: 12rpx 16rpx;
+  border: 1rpx solid rgba(195, 211, 235, 0.10);
+  border-radius: 12rpx;
+  background: rgba(8, 11, 17, 0.95);
+}
+
+.logs-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6rpx;
+}
+
+.stats-text {
+  color: #43D9F5;
+  font-size: 11rpx;
+}
+
+.logs-actions {
+  display: flex;
+  align-items: center;
+}
+
+.logs-actions .logs-close {
+  margin-left: 16rpx;
+}
+
+.logs-close {
+  color: #5F6773;
+  font-size: 11rpx;
+}
+
+.log-line {
+  color: #9AA3B0;
+  font-size: 11rpx;
+  line-height: 1.55;
+  word-break: break-all;
+}
+
+/* ── 配钥弹窗（横屏横向排版） ────────────────────────────────────── */
+.wx-mask {
+  position: fixed;
+  z-index: 100;
+  left: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(4, 5, 6, 0.80);
+}
+
+.wx-modal {
+  display: flex;
+  align-items: center;
+  width: 520rpx;
+  max-width: 66vw;
+  max-height: 84vh;
+  box-sizing: border-box;
+  padding: 22rpx 28rpx;
+  border: 1rpx solid rgba(255, 255, 255, 0.08);
+  border-radius: 20rpx;
+  background: linear-gradient(145deg, #1A1E23, #111417);
+  box-shadow: 0 18rpx 54rpx rgba(0, 0, 0, 0.48);
+  overflow: hidden;
+}
+
+.wx-modal-icon {
+  flex: 0 0 auto;
+  margin-right: 22rpx;
+}
+
+.icon-text {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 72rpx;
+  height: 72rpx;
+  border-radius: 50%;
+  background: linear-gradient(145deg, #2D78FF, #1559D6);
+  color: #FFFFFF;
+  font-size: 32rpx;
+  box-shadow: 0 6rpx 20rpx rgba(45, 120, 255, 0.26);
+}
+
+.icon-text.good {
+  background: linear-gradient(145deg, #21C15E, #168C43);
+  box-shadow: 0 6rpx 20rpx rgba(33, 193, 94, 0.22);
+}
+
+.icon-text.bad {
+  background: linear-gradient(145deg, #FF453A, #C71F24);
+  box-shadow: 0 6rpx 20rpx rgba(232, 33, 39, 0.22);
+}
+
+.wx-modal-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.wx-modal-title {
+  margin-bottom: 5rpx;
+  color: #F7F9FC;
+  font-size: 24rpx;
+  font-weight: 600;
+}
+
+.wx-modal-title.good { color: #69E9A0; }
+.wx-modal-title.bad { color: #FF777B; }
+
+.wx-modal-body {
+  color: #9AA3B0;
+  font-size: 17rpx;
+  line-height: 1.5;
+}
+
+.wx-modal-count {
+  margin-top: 6rpx;
+  color: #43D9F5;
+  font-size: 36rpx;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.wx-modal-progress {
+  margin-top: 6rpx;
+  color: #5F6773;
+  font-size: 14rpx;
+}
+
+.wx-modal-hint {
+  margin-top: 8rpx;
+  padding-top: 7rpx;
+  border-top: 1rpx solid rgba(255, 255, 255, 0.06);
+  color: #59616D;
+  font-size: 13rpx;
+}
+
+/* ── 设备选择弹窗 ───────────────────────────────────────────────── */
+.scan-modal {
+  display: flex;
+  flex-direction: column;
+  width: 640rpx;
+  max-width: 74vw;
+  max-height: 82vh;
+  box-sizing: border-box;
+  padding: 18rpx 22rpx 14rpx;
+  border: 1rpx solid rgba(255, 255, 255, 0.08);
+  border-radius: 20rpx;
+  background: linear-gradient(145deg, #1A1E23, #111417);
+  box-shadow: 0 18rpx 54rpx rgba(0, 0, 0, 0.48);
+}
+
+.scan-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  padding-bottom: 10rpx;
+  border-bottom: 1rpx solid rgba(255, 255, 255, 0.06);
+}
+
+.scan-head-main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.scan-title {
+  color: #F7F9FC;
+  font-size: 12rpx;
+  font-weight: 600;
+}
+
+.scan-close {
+  flex: 0 0 auto;
+  margin-left: 16rpx;
+  padding: 4rpx 10rpx;
+  color: #9AA3B0;
+  font-size: 12rpx;
+}
+
+.scan-list {
+  height: 46vh;
+  margin: 8rpx 0;
+}
+
+.scan-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  box-sizing: border-box;
+  padding: 12rpx 14rpx;
+  margin-bottom: 8rpx;
+  border: 1rpx solid rgba(195, 211, 235, 0.08);
+  border-radius: 12rpx;
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.scan-item.suggested {
+  border-color: rgba(67, 217, 245, 0.42);
+  background: rgba(67, 217, 245, 0.06);
+}
+
+.scan-item-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.scan-item-title {
+  display: flex;
+  align-items: center;
+}
+
+.scan-name {
+  max-width: 44vw;
+  overflow: hidden;
+  color: #EDF2F9;
+  font-size: 12rpx;
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.scan-badge {
+  flex: 0 0 auto;
+  margin-left: 10rpx;
+  padding: 2rpx 8rpx;
+  border-radius: 6rpx;
+  background: rgba(67, 217, 245, 0.16);
+  color: #43D9F5;
+  font-size: 10rpx;
+}
+
+.scan-meta {
+  display: block;
+  margin-top: 3rpx;
+  color: #5F6773;
+  font-size: 11rpx;
+  line-height: 1.4;
+  word-break: break-all;
+}
+
+.scan-rssi {
+  flex: 0 0 auto;
+  margin-left: 12rpx;
+  color: #9AA3B0;
+  font-size: 11rpx;
+}
+
+.scan-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 34rpx 16rpx;
+}
+
+.scan-empty-text {
+  color: #7C8593;
+  font-size: 12rpx;
+  line-height: 1.6;
+  text-align: center;
+}
+
+.scan-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: 10rpx;
+  border-top: 1rpx solid rgba(255, 255, 255, 0.06);
+}
+
+.scan-foot-hint {
+  flex: 1;
+  min-width: 0;
+  margin-right: 14rpx;
+  color: #7C8593;
+  font-size: 11rpx;
+  line-height: 1.4;
+}
+
+.scan-rescan {
+  flex: 0 0 auto;
+  padding: 6rpx 16rpx;
+  border: 1rpx solid rgba(67, 217, 245, 0.35);
+  border-radius: 10rpx;
+  color: #43D9F5;
+  font-size: 12rpx;
+}
+
+/* ── VIN 维护 ───────────────────────────────────────────────────── */
+
+.vin-modal {
+  width: 560rpx;
+}
+
+.vin-sub {
+  margin-top: 4rpx;
+  color: #5F6773;
+  font-size: 11rpx;
+}
+
+.vin-add {
+  display: flex;
+  align-items: center;
+  margin: 10rpx 0 8rpx;
+}
+
+.vin-input {
+  flex: 1;
+  height: 48rpx;
+  box-sizing: border-box;
+  padding: 0 14rpx;
+  border: 1rpx solid rgba(195, 211, 235, 0.14);
+  border-radius: 10rpx;
+  background: rgba(255, 255, 255, 0.03);
+  color: #EDF2F9;
+  font-size: 12rpx;
+}
+
+.vin-ph {
+  color: #5F6773;
+  font-size: 12rpx;
+}
+
+.vin-add-btn {
+  flex: 0 0 auto;
+  margin-left: 10rpx;
+  padding: 9rpx 18rpx;
+  border: 1rpx solid rgba(67, 217, 245, 0.35);
+  border-radius: 10rpx;
+  color: #43D9F5;
+  font-size: 12rpx;
+}
+
+.vin-list {
+  height: 40vh;
+}
+
+.vin-name {
+  max-width: 46vw;
+  letter-spacing: 1rpx;
+  font-variant-numeric: tabular-nums;
+}
+
+.vin-del {
+  flex: 0 0 auto;
+  margin-left: 12rpx;
+  padding: 6rpx 12rpx;
+  border: 1rpx solid rgba(255, 119, 123, 0.30);
+  border-radius: 8rpx;
+  color: #FF777B;
+  font-size: 11rpx;
+}

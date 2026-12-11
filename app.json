@@ -1,0 +1,17 @@
+{
+  "pages": [
+    "pages/dashboard/dashboard"
+  ],
+  "window": {
+    "navigationBarTitleText": "",
+    "navigationBarBackgroundColor": "#0B0D0F",
+    "navigationBarTextStyle": "white",
+    "pageOrientation": "landscape",
+    "backgroundColor": "#0B0D0F",
+    "backgroundColorTop": "#0B0D0F",
+    "backgroundColorBottom": "#0B0D0F"
+  },
+  "style": "v2",
+  "lazyCodeLoading": "requiredComponents",
+  "sitemapLocation": "sitemap.json"
+}

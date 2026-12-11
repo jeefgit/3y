@@ -1,0 +1,286 @@
+<view class="page">
+  <!-- 顶栏：车外/车内温度 · 车锁状态 · 行驶状态 · 连接/时间 -->
+  <view class="topbar">
+    <view class="topbar-left">
+      <view class="temps">
+        <view class="temp-item">
+          <text class="temp-label">车外</text>
+          <text class="temp-value">{{model ? model.climate.outsideText : '--'}}°<text class="temp-c">C</text></text>
+        </view>
+        <view class="temp-sep"></view>
+        <view class="temp-item">
+          <text class="temp-label">车内</text>
+          <text class="temp-value">{{model ? model.climate.insideText : '--'}}°<text class="temp-c">C</text></text>
+        </view>
+      </view>
+
+      <!-- 车锁状态：只读显示车辆中控锁，不参与连接控制 -->
+      <view class="temp-sep"></view>
+      <view class="lock-status">
+        <view class="lock-icon {{model && model.locked === true ? 'locked' : (model && model.locked === false ? 'unlocked' : 'unknown')}}">
+          <view class="lock-shackle"></view>
+          <view class="lock-body"></view>
+        </view>
+        <text class="lock-state {{model && model.locked === true ? 'locked' : (model && model.locked === false ? 'unlocked' : '')}}">{{model && model.locked === true ? '已锁定' : (model && model.locked === false ? '未锁定' : '未知')}}</text>
+      </view>
+    </view>
+
+    <view class="mode-status {{model && model.ready ? 'live' : ''}}">
+      <view class="mode-dot"></view>
+      <text class="mode-text">{{model && model.ready ? (model.page === 'charge' ? '充电中' : '行驶') : '未连接'}}</text>
+    </view>
+
+    <view class="topbar-right">
+      <view class="conn-btn {{connecting ? 'busy' : ''}}" bindtap="tapConnection">
+        <view class="conn-spinner" wx:if="{{connecting}}"></view>
+        <text class="conn-text">{{model && model.ready ? '断开' : (connecting ? '连接中' : '连接')}}</text>
+      </view>
+      <text class="clock">{{clock}}</text>
+    </view>
+  </view>
+
+  <view class="cockpit">
+    <!-- 左：车辆俯视图 + 四轮胎压 -->
+    <view class="left-panel">
+      <view class="car-stage">
+        <view class="car-halo"></view>
+        <image class="car-image" src="../../assets/car-top.png" mode="aspectFit" bindtap="tapCar"></image>
+        <view class="car-floor"></view>
+        <!-- D 档行驶氛围：车身两侧的速度流线 -->
+        <block wx:if="{{model && model.drive.gearText === 'D'}}">
+          <view class="drive-lines left">
+            <view class="line l1"></view>
+            <view class="line l2"></view>
+            <view class="line l3"></view>
+          </view>
+          <view class="drive-lines right">
+            <view class="line l1"></view>
+            <view class="line l2"></view>
+            <view class="line l3"></view>
+          </view>
+        </block>
+        <!-- 车门/前备箱/后备箱开启告警：在车辆对应位置高亮闪烁 -->
+        <block wx:if="{{model && model.doors.anyOpen}}">
+          <view class="door-mark side fl" wx:if="{{model.doors.doors[0].open}}"></view>
+          <view class="door-mark side fr" wx:if="{{model.doors.doors[1].open}}"></view>
+          <view class="door-mark side rl" wx:if="{{model.doors.doors[2].open}}"></view>
+          <view class="door-mark side rr" wx:if="{{model.doors.doors[3].open}}"></view>
+          <view class="door-mark cap frunk" wx:if="{{model.doors.doors[4].open}}"></view>
+          <view class="door-mark cap trunk" wx:if="{{model.doors.doors[5].open}}"></view>
+        </block>
+        <block wx:if="{{model && model.tpms.values[0].text !== '--'}}">
+          <view class="tire-val fl {{model.tpms.values[0].low ? 'low' : ''}}">
+            <text class="tire-name">FL</text>
+            <text class="tire-num">{{model.tpms.values[0].text}}</text>
+          </view>
+          <view class="tire-val fr {{model.tpms.values[1].low ? 'low' : ''}}">
+            <text class="tire-name">FR</text>
+            <text class="tire-num">{{model.tpms.values[1].text}}</text>
+          </view>
+          <view class="tire-val rl {{model.tpms.values[2].low ? 'low' : ''}}">
+            <text class="tire-name">RL</text>
+            <text class="tire-num">{{model.tpms.values[2].text}}</text>
+          </view>
+          <view class="tire-val rr {{model.tpms.values[3].low ? 'low' : ''}}">
+            <text class="tire-name">RR</text>
+            <text class="tire-num">{{model.tpms.values[3].text}}</text>
+          </view>
+        </block>
+      </view>
+    </view>
+
+    <!-- 中：车速环 -->
+    <view class="center-panel">
+      <view class="speed-ring">
+        <!-- 底轨：速度段 180°→270°（静态） -->
+        <view class="speed-arc-bg"></view>
+        <!-- 底轨：功率段 270°→360°（静态，灰） -->
+        <view class="power-arc-bg"></view>
+        <!-- 当前速度进度弧（动态，JS 生成 conic-gradient） -->
+        <view class="speed-arc-bar" style="{{model ? model.drive.speedArcStyle : ''}}"></view>
+        <!-- 当前功率进度弧（动态，JS 生成 conic-gradient） -->
+        <view class="power-arc-bar" style="{{model ? model.drive.powerArcStyle : ''}}"></view>
+        <!-- 中心遮罩 + 数字 -->
+        <view class="speed-inner">
+          <view class="speed-wrap">
+            <text class="speed speed-main {{model ? model.drive.speedMainClass : ''}}">{{model ? model.drive.speedText : '--'}}</text>
+            <text class="speed speed-coming {{model ? model.drive.speedComingClass : ''}}">{{model ? model.drive.speedNextText : '--'}}</text>
+          </view>
+          <text class="unit">KM/H</text>
+          <view class="gear">{{model && model.drive.gearText !== '--' ? model.drive.gearText : 'P'}}</view>
+        </view>
+      </view>
+    </view>
+
+    <!-- 右：当前位置 / 电量 / 续航 -->
+    <view class="right-panel">
+      <!-- 当前位置：位置名称由车机 LocationState 直接下发 -->
+      <view class="loc-block {{location.state === 'ok' ? 'live' : ''}}" bindtap="tapLocation">
+        <view class="loc-head">
+          <view class="loc-dot"></view>
+          <text class="panel-cap">当前位置</text>
+        </view>
+        <text class="loc-text">{{location.text}}</text>
+        <text class="loc-sub" wx:if="{{location.sub}}">{{location.sub}}</text>
+      </view>
+
+      <view class="range-block lv-{{model ? model.charge.socLevel : 'none'}} {{model && model.charge.charging ? 'is-charging' : ''}}">
+        <!-- 环形电量仪表（纯 CSS：两层 conic-gradient 叠加） -->
+        <view class="gauge-wrap">
+          <!-- 外圈底色：整圈白色（未充部分） -->
+          <view class="gauge-ring gauge-ring-scale"></view>
+
+          <!-- 已充部分：按电量分档着色（绿/黄/红），12 点起逆时针 -->
+          <view class="gauge-ring gauge-ring-progress" style="{{model ? model.charge.gaugeProgressStyle : ''}}"></view>
+
+          <!-- 充电时内圈呼吸虚线 -->
+          <view wx:if="{{model && model.charge.charging}}" class="gauge-ring gauge-ring-charge"></view>
+
+          <!-- 内圆遮罩（只露出外圈 11rpx 环） -->
+          <view class="gauge-inner"></view>
+
+          <!-- 圆内：电量百分比 + 续航里程 -->
+          <view class="gauge-center">
+            <view class="gauge-num">
+              <text class="gauge-soc">{{model ? model.charge.socText : '--'}}</text>
+              <text class="gauge-soc-sign">%</text>
+            </view>
+            <view class="gauge-sub">
+              <text class="gauge-sub-val">{{model ? model.charge.rangeText : '--'}}</text>
+              <text class="gauge-sub-unit">km</text>
+            </view>
+          </view>
+
+          <!-- 充电徽标 -->
+          <view class="gauge-charge-badge" wx:if="{{model && model.charge.charging}}">充电</view>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 调试日志 -->
+  <scroll-view class="logs" wx:if="{{showDebug}}" scroll-y>
+    <view class="logs-head">
+      <text class="stats-text">{{statsText}}</text>
+      <view class="logs-actions">
+        <text class="logs-close" bindtap="copyLogs">复制</text>
+        <text class="logs-close" bindtap="toggleDebug">收起</text>
+      </view>
+    </view>
+    <view class="log-line" wx:for="{{logs}}" wx:key="index">{{item}}</view>
+  </scroll-view>
+
+  <!-- 设备选择弹窗：列出扫描到的 BLE 设备，手动选择连接 -->
+  <view class="wx-mask" wx:if="{{scan.active}}">
+    <view class="scan-modal">
+      <view class="scan-head">
+        <view class="scan-head-main">
+          <text class="scan-title">选择要连接的车辆</text>
+        </view>
+        <text class="scan-close" bindtap="tapCancelScan">取消</text>
+      </view>
+
+      <scroll-view class="scan-list" scroll-y>
+        <view
+          class="scan-item {{item.suggested ? 'suggested' : ''}}"
+          wx:for="{{scan.devices}}"
+          wx:key="deviceId"
+          data-id="{{item.deviceId}}"
+          bindtap="tapPickDevice"
+        >
+          <view class="scan-item-main">
+            <view class="scan-item-title">
+              <text class="scan-name">{{item.title}}</text>
+              <text class="scan-badge" wx:if="{{item.suggested}}">推荐</text>
+            </view>
+            <text class="scan-meta">{{item.meta}}</text>
+          </view>
+          <text class="scan-rssi">{{item.rssiText}}</text>
+        </view>
+
+        <view class="scan-empty" wx:if="{{scan.devices.length === 0}}">
+          <text class="scan-empty-text">{{scan.hint}}</text>
+        </view>
+      </scroll-view>
+
+      <view class="scan-foot">
+        <text class="scan-foot-hint" wx:if="{{scan.devices.length > 0}}">{{scan.hint}}</text>
+        <text class="scan-rescan" bindtap="tapRescan">重新扫描</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- VIN 维护弹窗：添加/删除/选择 VIN，选中后扫描对应车辆 -->
+  <view class="wx-mask" wx:if="{{vinManage.active}}">
+    <view class="scan-modal vin-modal">
+      <view class="scan-head">
+        <view class="scan-head-main">
+          <text class="scan-title">车辆 VIN</text>
+          <text class="vin-sub">选择要连接的车辆，轻触即开始扫描</text>
+        </view>
+        <text class="scan-close" bindtap="closeVinManage">关闭</text>
+      </view>
+
+      <view class="vin-add">
+        <input
+          class="vin-input"
+          value="{{vinManage.input}}"
+          bindinput="onVinInput"
+          bindconfirm="tapAddVin"
+          maxlength="17"
+          placeholder="输入 VIN（11–17 位）"
+          placeholder-class="vin-ph"
+          confirm-type="done"
+        />
+        <text class="vin-add-btn" bindtap="tapAddVin">添加</text>
+      </view>
+
+      <scroll-view class="scan-list vin-list" scroll-y>
+        <view
+          class="scan-item {{item.active ? 'suggested' : ''}}"
+          wx:for="{{vinManage.list}}"
+          wx:key="vin"
+          data-vin="{{item.vin}}"
+          bindtap="tapSelectVin"
+        >
+          <view class="scan-item-main">
+            <view class="scan-item-title">
+              <text class="scan-name vin-name">{{item.vin}}</text>
+              <text class="scan-badge" wx:if="{{item.active}}">当前</text>
+            </view>
+            <text class="scan-meta">{{item.meta}}</text>
+          </view>
+          <text class="vin-del" wx:if="{{!item.active}}" catchtap="tapDeleteVin" data-vin="{{item.vin}}">删除</text>
+        </view>
+
+        <view class="scan-empty" wx:if="{{vinManage.list.length === 0}}">
+          <text class="scan-empty-text">{{vinManage.hint}}</text>
+        </view>
+      </scroll-view>
+
+      <view class="scan-foot">
+        <text class="scan-foot-hint">{{vinManage.hint}}</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- 配钥弹窗：sending / waiting / verifying / ok / failed -->
+  <view class="wx-mask" wx:if="{{pair.active}}">
+    <view class="wx-modal">
+      <view class="wx-modal-icon">
+        <text class="icon-text" wx:if="{{pair.phase === 'sending'}}">🔑</text>
+        <text class="icon-text" wx:elif="{{pair.phase === 'waiting'}}">📶</text>
+        <text class="icon-text" wx:elif="{{pair.phase === 'verifying'}}">🔑</text>
+        <text class="icon-text good" wx:elif="{{pair.phase === 'ok'}}">✓</text>
+        <text class="icon-text bad" wx:elif="{{pair.phase === 'failed'}}">!</text>
+      </view>
+      <view class="wx-modal-main">
+        <view class="wx-modal-title {{pair.phase === 'failed' ? 'bad' : (pair.phase === 'ok' ? 'good' : '')}}">{{pair.title}}</view>
+        <view class="wx-modal-body">{{pair.sub}}</view>
+        <view class="wx-modal-count" wx:if="{{pair.phase === 'waiting'}}">{{pair.countdown}}s</view>
+        <view class="wx-modal-progress" wx:if="{{pair.sends > 0}}">请求 {{pair.sends}}/{{pair.maxSends}}</view>
+        <view class="wx-modal-hint" wx:if="{{pair.sends === 0}}">请在卡片感应区刷卡，并在屏幕中确认</view>
+      </view>
+    </view>
+  </view>
+</view>
