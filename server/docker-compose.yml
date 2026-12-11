@@ -1,0 +1,40 @@
+# 本地 / 单机部署示例。生产环境请自行加 TLS 反代、备份与监控。
+services:
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis-data:/data
+    ports:
+      - "127.0.0.1:6379:6379"
+
+  fleet-telemetry:
+    image: tesla/fleet-telemetry:latest
+    restart: unless-stopped
+    command: ["/fleet-telemetry", "-config=/etc/fleet-telemetry/config.json"]
+    depends_on:
+      - redis
+    volumes:
+      - ./fleet-telemetry/config.json:/etc/fleet-telemetry/config.json:ro
+      - ./fleet-telemetry/certs:/etc/certs:ro
+    ports:
+      - "443:443"
+
+  api:
+    build: .
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: sqlite:////app/data/fleet.db
+      REDIS_URL: redis://redis:6379/0
+    depends_on:
+      - redis
+    volumes:
+      - ./data:/app/data
+    ports:
+      - "8000:8000"
+
+volumes:
+  redis-data:

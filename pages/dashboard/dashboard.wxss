@@ -139,6 +139,49 @@
   flex: 0 0 auto;
 }
 
+/* 遥测记录入口：记录中显示绿点与实时摘要 */
+.rec-btn {
+  display: flex;
+  align-items: center;
+  flex: 0 0 auto;
+  white-space: nowrap;
+  margin-right: 8rpx;
+  padding: 8rpx 12rpx;
+  border: 1rpx solid rgba(195, 211, 235, 0.16);
+  border-radius: 8rpx;
+  color: #8A93A0;
+  font-size: 11rpx;
+  letter-spacing: 1rpx;
+  line-height: 1;
+  transition: transform 0.12s ease, border-color 0.2s ease, color 0.2s ease;
+}
+
+.rec-btn:active { transform: scale(0.94); }
+
+.rec-dot {
+  width: 8rpx;
+  height: 8rpx;
+  margin-right: 7rpx;
+  border-radius: 50%;
+  background: #4E5662;
+}
+
+.rec-btn.live {
+  color: #9FE9C0;
+  border-color: rgba(110, 219, 154, 0.35);
+}
+
+.rec-btn.live .rec-dot {
+  background: #6EDB9A;
+  box-shadow: 0 0 8rpx rgba(110, 219, 154, 0.75);
+  animation: rec-pulse 1.6s ease-in-out infinite;
+}
+
+@keyframes rec-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+}
+
 .conn-btn {
   display: flex;
   align-items: center;

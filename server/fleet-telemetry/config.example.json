@@ -1,0 +1,28 @@
+{
+  "host": "0.0.0.0",
+  "port": 443,
+  "log_level": "info",
+  "json_log_enable": true,
+  "namespace": "tesla",
+  "transmit_decoded_records": true,
+  "records": {
+    "V": ["redis", "logger"],
+    "connectivity": ["redis", "logger"],
+    "alerts": ["logger"],
+    "errors": ["logger"]
+  },
+  "redis": {
+    "addrs": ["redis:6379"],
+    "publish_vin_topics": true
+  },
+  "rate_limit": {
+    "enabled": true,
+    "message_interval_time": 30,
+    "message_limit": 1000
+  },
+  "tls": {
+    "ca_file": "/etc/certs/vehicle_device.CA.cert",
+    "server_cert": "/etc/certs/vehicle_device.app.cert",
+    "server_key": "/etc/certs/vehicle_device.app.key"
+  }
+}

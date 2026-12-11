@@ -1,0 +1,77 @@
+<view class="page">
+  <!-- 顶栏：标题 + 分类 + 操作 -->
+  <view class="top">
+    <view class="top-left">
+      <text class="title">遥测记录</text>
+      <text class="vin">{{vin || '未选择车辆'}}</text>
+    </view>
+
+    <view class="tabs">
+      <view
+        class="tab {{tab === item.key ? 'active' : ''}}"
+        wx:for="{{tabs}}"
+        wx:key="key"
+        bindtap="switchTab"
+        data-key="{{item.key}}"
+      >
+        <text class="tab-label">{{item.label}}</text>
+        <text class="tab-count">{{item.count}}</text>
+      </view>
+    </view>
+
+    <view class="top-right">
+      <text class="action" bindtap="copyJson">复制</text>
+      <text class="action danger" bindtap="clearAll">清空</text>
+      <text class="action" bindtap="goBack">返回</text>
+    </view>
+  </view>
+
+  <!-- 汇总 -->
+  <view class="summary">
+    <view class="sum-item" wx:for="{{summary}}" wx:key="k">
+      <text class="sum-k">{{item.k}}</text>
+      <text class="sum-v">{{item.v}}</text>
+    </view>
+  </view>
+
+  <view class="body">
+    <!-- 左：记录列表 -->
+    <scroll-view class="list" scroll-y>
+      <view
+        class="row {{selectedId === item.id ? 'active' : ''}}"
+        wx:for="{{list}}"
+        wx:key="id"
+        bindtap="selectItem"
+        data-id="{{item.id}}"
+      >
+        <view class="row-main">
+          <text class="row-title">{{item.title}}</text>
+          <text class="row-sub">{{item.sub}}</text>
+        </view>
+        <text class="row-value">{{item.value}}</text>
+      </view>
+      <view class="empty" wx:if="{{list.length === 0}}">{{hint}}</view>
+    </scroll-view>
+
+    <!-- 右：详情 -->
+    <view class="detail">
+      <block wx:if="{{detail}}">
+        <view class="detail-head">
+          <text class="detail-title">{{detail.title}}</text>
+          <text class="detail-tag">{{detail.tag}}</text>
+        </view>
+        <scroll-view class="detail-body" scroll-y>
+          <view class="kv" wx:for="{{detail.rows}}" wx:key="k">
+            <text class="k">{{item.k}}</text>
+            <text class="v">{{item.v}}</text>
+          </view>
+          <view class="loc" wx:if="{{detail.location}}">
+            <text class="loc-icon">◎</text>
+            <text class="loc-text">{{detail.location}}</text>
+          </view>
+        </scroll-view>
+      </block>
+      <view class="detail-empty" wx:else>选择左侧记录查看详情</view>
+    </view>
+  </view>
+</view>

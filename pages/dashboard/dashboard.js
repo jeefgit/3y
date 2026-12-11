@@ -6,6 +6,8 @@ const { BleLink } = require('../../core/bleLink');
 const { VehicleState } = require('../../core/vehicleState');
 const { TeslaClient } = require('../../core/teslaClient');
 const uiModel = require('../../core/uiModel');
+const { TelemetryStore } = require('../../core/telemetryStore');
+const { TelemetryRecorder } = require('../../core/telemetryRecorder');
 
 const REDRAW_MS = 250;
 const MAX_LOG = 40;
@@ -15,6 +17,19 @@ const SPEED_TWEEN_TAU_MS = 110; // 指数逼近时间常数：越小追得越快
 const STORAGE_VIN = 'vin';
 const STORAGE_VIN_LIST = 'vinList';
 const STORAGE_LAST_VEHICLE = 'lastVehicle';
+
+// 遥测状态徽标用的简短格式化
+function fmtKmShort(v) {
+  if (v === null || v === undefined || isNaN(v)) return '--';
+  return v < 1 ? Math.round(v * 1000) + 'm' : Number(v).toFixed(1) + 'km';
+}
+function fmtDurShort(ms) {
+  const s = Math.max(0, Math.round((ms || 0) / 1000));
+  if (s < 60) return s + 's';
+  const m = Math.floor(s / 60);
+  if (m < 60) return m + 'min';
+  return Math.floor(m / 60) + 'h' + (m % 60) + 'm';
+}
 
 function loadPrivKeyHex() {
   try {
@@ -138,6 +153,9 @@ Page({
     vinManage: { active: false, list: [], input: '', hint: '' },
     // 当前位置：state = ok|coord|idle，主文案=地址/坐标/等待中，副文案=坐标或说明
     location: { state: 'idle', text: '--', sub: '等待车机位置…' },
+    // 遥测记录：当前正在记录的会话（行驶/充电/停车）
+    recActive: false,
+    recText: '记录',
   },
 
   onLoad() {
@@ -199,6 +217,19 @@ Page({
       onEvent: (ev) => this.onClientEvent(ev),
     });
     this._client.start();
+
+    // 遥测记录：把快照流识别为行车/充电/停车会话并本地落库。
+    // 切后台会暂停（BLE 断开），回前台恢复；记录页从 TelemetryStore 读取历史。
+    this._telemetryStore = new TelemetryStore();
+    this._telemetry = new TelemetryRecorder({
+      vin: vin,
+      getVin: () => normalizeVin(this.data.vin),
+      store: this._telemetryStore,
+      onSession: (s) => this.pushLog('遥测已保存: ' + (s.type === 'trip' ? '行车'
+        : (s.type === 'charge' ? '充电' : '停车')) + ' ' + (s.id || '')),
+      onActive: (info) => this.updateTelemetryBadge(info),
+    });
+    this._telemetry.start(() => this._vstate.get());
 
     // 快照变化用于更新调试计数；仪表模型由定时器刷新以处理数据过期
     this._vstate.subscribe(() => {
@@ -273,6 +304,24 @@ Page({
     this._appResumeFn = null;
   },
 
+  // 正在记录的会话 → 顶栏徽标（行车里程 / 充电功率 / 停车时长）
+  updateTelemetryBadge(info) {
+    let text = '记录';
+    if (info && info.type === 'trip') text = '行车 ' + fmtKmShort(info.distanceKm);
+    else if (info && info.type === 'charge') {
+      text = info.powerKw > 0 ? '充电 ' + Number(info.powerKw).toFixed(1) + 'kW' : '充电';
+    } else if (info && info.type === 'park') text = '停车 ' + fmtDurShort(info.durationMs);
+    const active = !!info;
+    if (text !== this.data.recText || active !== this.data.recActive) {
+      this.setData({ recActive: active, recText: text });
+    }
+  },
+
+  // 打开遥测记录页（行车 / 充电 / 停车历史）
+  tapRecords() {
+    wx.navigateTo({ url: '/pages/records/records' });
+  },
+
   _startTimers() {
     clearInterval(this._redrawTimer);
     clearInterval(this._clockTimer);
@@ -310,6 +359,8 @@ Page({
     if (Object.keys(patch).length) this.setData(patch);
     if (this._link) this._link.stopScanNow();
     if (this._client) this._client.stop();
+    // 后台不再收 BLE 数据：结束当前遥测会话（标记 background），回前台重新开始
+    if (this._telemetry) this._telemetry.pause();
     // 只断开连接、保留适配器：iOS 上关适配器会让已发现的外设句柄失效，
     // 回前台直连旧 deviceId 会一直超时
     if (this._link) this._link.disconnect({ keepAdapter: true });
@@ -321,6 +372,7 @@ Page({
     this._paused = false;
     this._startTimers();
     if (this._client) this._client.start();
+    if (this._telemetry) this._telemetry.resume(() => this._vstate.get());
     this.render();
     this._scheduleResumeConnect();
     this.pushLog('回到前台，恢复仪表');
@@ -354,6 +406,7 @@ Page({
     this._autoConnecting = false;
     if (this._link) this._link.stopScanNow();
     if (this._client) this._client.stop();
+    if (this._telemetry) this._telemetry.stop('unload');
     if (this._link) this._link.disconnect();
   },
 

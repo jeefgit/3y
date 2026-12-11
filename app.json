@@ -1,6 +1,7 @@
 {
   "pages": [
-    "pages/dashboard/dashboard"
+    "pages/dashboard/dashboard",
+    "pages/records/records"
   ],
   "window": {
     "navigationBarTitleText": "",

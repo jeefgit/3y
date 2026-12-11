@@ -31,6 +31,10 @@
     </view>
 
     <view class="topbar-right">
+      <view class="rec-btn {{recActive ? 'live' : ''}}" bindtap="tapRecords">
+        <view class="rec-dot"></view>
+        <text class="rec-text">{{recText}}</text>
+      </view>
       <view class="conn-btn {{connecting ? 'busy' : ''}}" bindtap="tapConnection">
         <view class="conn-spinner" wx:if="{{connecting}}"></view>
         <text class="conn-text">{{model && model.ready ? '断开' : (connecting ? '连接中' : '连接')}}</text>

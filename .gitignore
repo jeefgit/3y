@@ -1,3 +1,14 @@
 node_modules/
 config/secret.js
 .DS_Store
+
+# Python / backend
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+server/.env
+server/data/
+*.db
+server/fleet-telemetry/config.json
+server/fleet-telemetry/certs/
