@@ -52,6 +52,12 @@ py scripts/mock_publisher.py --scenario all
 脚本会：模拟登录 → 注入一段「停车→行车→充电→停车」遥测 → 打印会话与统计。
 `DEV_MODE=true` 时 `.env` 中的 Tesla / 微信配置可以全部留空。
 
+## 单机部署（CentOS 7.9）
+
+完整可照抄的步骤见 [`docs/DEPLOY_CENTOS7.md`](../docs/DEPLOY_CENTOS7.md)：
+切 vault 源、安装兼容 EL7 的 Docker / Compose、firewalld 与 SELinux、
+acme.sh 证书、`.env` 与 `config.json`、启动与自测。
+
 ## 接入真实 Tesla（概要）
 
 完整步骤见 [`docs/SETUP_TESLA.md`](../docs/SETUP_TESLA.md)：
