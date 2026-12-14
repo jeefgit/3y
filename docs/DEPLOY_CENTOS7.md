@@ -108,6 +108,59 @@ docker run --rm hello-world
 
 预期：`docker 26.1.4`、`Docker Compose version v2.27.x`。
 
+### 2.1 国内网络：`GPG key retrieval failed ... curl#35`
+
+`curl#35` 是拉 `https://download.docker.com/.../gpg` 时连接被重置。先确认：
+
+```bash
+curl -I https://download.docker.com/linux/centos/gpg
+curl -I https://mirrors.aliyun.com/docker-ce/linux/centos/gpg
+```
+
+第一个失败、第二个返回 200，就改用国内镜像：
+
+```bash
+rm -f /etc/yum.repos.d/docker-ce.repo
+curl -fsSL https://mirrors.aliyun.com/docker-ce/linux/centos/docker-ce.repo \
+  -o /etc/yum.repos.d/docker-ce.repo
+sed -i 's|download.docker.com|mirrors.aliyun.com/docker-ce|g' /etc/yum.repos.d/docker-ce.repo
+
+yum clean all
+yum makecache
+yum -y install docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+```
+
+其他可用镜像（替换上面的地址即可）：
+
+| 镜像 | docker-ce.repo 地址 |
+| --- | --- |
+| 腾讯云 | `https://mirrors.cloud.tencent.com/docker-ce/linux/centos/docker-ce.repo` |
+| 华为云 | `https://mirrors.huaweicloud.com/docker-ce/linux/centos/docker-ce.repo` |
+| 中科大 | `https://mirrors.ustc.edu.cn/docker-ce/linux/centos/docker-ce.repo` |
+
+镜像的 gpg 也拉不到时，手动导入：
+
+```bash
+curl -fsSL https://mirrors.aliyun.com/docker-ce/linux/centos/gpg -o /tmp/docker.asc
+rpm --import /tmp/docker.asc
+```
+
+实在不行先跳过校验装（仅用于确认是网络问题，不建议长期）：
+
+```bash
+yum -y install --nogpgcheck docker-ce docker-ce-cli containerd.io \
+               docker-buildx-plugin docker-compose-plugin
+```
+
+服务器只能走代理时：
+
+```bash
+export http_proxy=http://<代理地址>:<端口>
+export https_proxy=http://<代理地址>:<端口>
+```
+
+如果错误同时提示证书 `not yet valid`，先修时间：`chronyc tracking`。
+
 如果报缺 `container-selinux`：
 
 ```bash
