@@ -16,8 +16,8 @@ services:
     depends_on:
       - redis
     volumes:
-      - ./fleet-telemetry/config.json:/etc/fleet-telemetry/config.json:ro
-      - ./fleet-telemetry/certs:/etc/certs:ro
+      - ./fleet-telemetry/config.json:/etc/fleet-telemetry/config.json:ro,z
+      - ./fleet-telemetry/certs:/etc/certs:ro,z
     ports:
       - "443:443"
 
@@ -32,7 +32,8 @@ services:
     depends_on:
       - redis
     volumes:
-      - ./data:/app/data
+      - ./data:/app/data:z
+      - ./fleet-telemetry/certs:/etc/certs:ro,z
     ports:
       - "8000:8000"
 

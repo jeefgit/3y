@@ -97,7 +97,9 @@ class Settings:
     # 下发给车辆的遥测配置（由官方 fleet-telemetry 服务接收）
     telemetry_hostname: str = field(default_factory=lambda: _env("TELEMETRY_HOSTNAME", ""))
     telemetry_port: int = field(default_factory=lambda: _int("TELEMETRY_PORT", 443))
-    telemetry_ca: str = field(default_factory=lambda: _env("TELEMETRY_CA", ""))
+    telemetry_ca: str = field(default_factory=lambda: _env("TELEMETRY_CA", "").replace("\\n", "\n"))
+    # 推荐：直接用服务端证书链文件，避免把多行 PEM 塞进 .env
+    telemetry_ca_file: str = field(default_factory=lambda: _env("TELEMETRY_CA_FILE", ""))
     telemetry_exp_days: int = field(default_factory=lambda: _int("TELEMETRY_EXP_DAYS", 30))
 
     # 计费/会话参数

@@ -1,11 +1,15 @@
 """Fleet API 客户端（读取数据 + 通过 vehicle-command 代理下发签名配置）。"""
 from __future__ import annotations
 
+import logging
 import time
+from pathlib import Path
 
 import httpx
 
 from ..config import settings
+
+log = logging.getLogger("tesla.fleet")
 
 
 class TeslaAPIError(RuntimeError):
@@ -74,12 +78,22 @@ class FleetClient:
         return body.get("response", body)
 
 
+def telemetry_ca() -> str:
+    """优先读取证书链文件；否则用 TELEMETRY_CA（支持 \\n 转义）。"""
+    if settings.telemetry_ca_file:
+        try:
+            return Path(settings.telemetry_ca_file).read_text(encoding="utf-8").strip()
+        except OSError as exc:
+            log.error("读取 TELEMETRY_CA_FILE 失败: %s", exc)
+    return settings.telemetry_ca.strip()
+
+
 def default_telemetry_config(fields: dict | None = None) -> dict:
     """下发给车辆的遥测字段。频率按「变化才发」原则设置。"""
     return {
         "hostname": settings.telemetry_hostname,
         "port": settings.telemetry_port,
-        "ca": settings.telemetry_ca,
+        "ca": telemetry_ca(),
         "exp": int(time.time()) + settings.telemetry_exp_days * 86400,
         "fields": fields or {
             "VehicleSpeed": {"interval_seconds": 1},

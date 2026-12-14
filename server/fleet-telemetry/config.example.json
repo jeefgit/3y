@@ -21,8 +21,7 @@
     "message_limit": 1000
   },
   "tls": {
-    "ca_file": "/etc/certs/vehicle_device.CA.cert",
-    "server_cert": "/etc/certs/vehicle_device.app.cert",
-    "server_key": "/etc/certs/vehicle_device.app.key"
+    "server_cert": "/etc/certs/fullchain.pem",
+    "server_key": "/etc/certs/privkey.pem"
   }
 }

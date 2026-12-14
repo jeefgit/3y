@@ -133,9 +133,8 @@ curl -X POST "https://fleet-api.prd.cn.vn.cloud.tesla.cn/api/1/vehicles/fleet_st
   },
   "redis": { "addrs": ["redis:6379"], "publish_vin_topics": true },
   "tls": {
-    "ca_file": "/etc/certs/vehicle_device.CA.cert",
-    "server_cert": "/etc/certs/vehicle_device.app.cert",
-    "server_key": "/etc/certs/vehicle_device.app.key"
+    "server_cert": "/etc/certs/fullchain.pem",
+    "server_key": "/etc/certs/privkey.pem"
   }
 }
 ```
@@ -143,8 +142,8 @@ curl -X POST "https://fleet-api.prd.cn.vn.cloud.tesla.cn/api/1/vehicles/fleet_st
 - `namespace=tesla` + `publish_vin_topics=true` → Redis 频道 `tesla_V_{VIN}`，与后端默认
   `REDIS_CHANNEL_PREFIX=tesla_V_` 对应。
 - `transmit_decoded_records=true` → Redis 里是 JSON（protojson），后端才能直接解析。
-- `config.json` 中的证书路径根据实际挂载调整；`tls.ca_file` 可指向 Tesla 的
-  `prod_ca.crt`，也可以省略（代码会加载内置 Tesla CA）。
+- `tls` 只填服务端证书链与私钥；**不要填 `ca_file`**，Go 服务默认加载内置 Tesla CA
+  来校验车辆客户端证书。
 
 ### 5.3 启动
 
@@ -246,11 +245,14 @@ POST {TESLA_PROXY_URL}/api/1/vehicles/fleet_telemetry_config
 ```env
 TELEMETRY_HOSTNAME=telemetry.你的域名
 TELEMETRY_PORT=443
-TELEMETRY_CA=-----BEGIN CERTIFICATE-----\n...\n-----END CERTIFICATE-----
+TELEMETRY_CA_FILE=/etc/certs/fullchain.pem
+# 也可以不用文件，直接一行 PEM（\n 会被还原成换行）
+# TELEMETRY_CA=-----BEGIN CERTIFICATE-----\n...\n-----END CERTIFICATE-----
 ```
 
-`TELEMETRY_CA` 必须是**完整证书链文本**，不是文件路径。字段与频率在
-`app/tesla/fleet.py` 的 `default_telemetry_config()` 中调整。
+`create` 请求里的 `ca` 必须是**完整证书链文本**。后端推荐用
+`TELEMETRY_CA_FILE` 直接读取 `fullchain.pem`，避免多行 PEM 写进 `.env`。
+字段与频率在 `app/tesla/fleet.py` 的 `default_telemetry_config()` 中调整。
 
 下发后轮询：
 
